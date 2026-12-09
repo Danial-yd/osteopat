@@ -320,7 +320,7 @@ function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => H(""), 3400);
   }
-  async function request(url = "/api/account/view", body) {
+  async function request(url = "/api", body) {
     const n = ++seq.current;
     try {
       const r = await fetch(url, body ? { method: "POST", body } : {}),
@@ -344,6 +344,7 @@ function App() {
       return v;
     } catch (e) {
       F(e.message.includes("fetch") ? "Сервермен байланыс үзілді." : e.message);
+      if (body) setAiLoading(false);
       return null;
     }
   }

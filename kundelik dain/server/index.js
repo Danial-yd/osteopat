@@ -316,7 +316,8 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
         
         console.log(`AI Query from ${req.user.role}: ${query}`);
         askAI(query, history, isDoctor, context).then((res) => {
-          const { content: answer, reasoning_details } = res;
+          const { reasoning_details } = res;
+          const answer = (typeof res.content === "string" && res.content.trim()) || "AI жауап бере алмады. Қайталап көріңіз.";
           console.log(`AI Response for ${f.child}: ${answer.slice(0, 100)}...`);
           
           f.messages.push({ 
