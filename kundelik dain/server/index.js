@@ -211,15 +211,15 @@ const { view, inspect } = access({
   schedule,
   day,
 });
-function check(ok) {
-  if (!ok) throw Error("Мәліметтерді тексеріңіз.");
+function check(ok, msg = "Мәліметтерді тексеріңіз.") {
+  if (!ok) throw Object.assign(Error(msg), { public: true });
 }
 const str = (x) => (typeof x === "string" ? x.trim() : "");
 app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
   try {
     schedule();
     const f = data.find((x) => x.id === req.params.family);
-    check(f);
+    check(f, "Отбасы табылмады.");
     const b = req.body,
       a = req.params.action,
       l = f.lessons.find((x) => x.id === b.lesson),
@@ -229,7 +229,7 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
       mime = req.file?.mimetype || "",
       isDoctor = req.user?.role === "doctor";
     if (["add", "rename", "remove"].includes(a)) {
-      check(!file || a === "add");
+      check(!file || a === "add", "Файл тек қосу кезінде рұқсат етілген.");
       const old = material(f, a, b, file, mime);
       save();
       if (old) fs.rmSync(path.join(dir, path.basename(old)), { force: true });
@@ -242,22 +242,32 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
           : a === "lesson"
             ? mime.startsWith("video/")
             : a === "report" && /^(image|video)\//.test(mime)),
+      "Файл түрі сәйкес келмейді."
     );
     if (a === "lesson") {
       const title = str(b.title),
         video = file || str(b.video) || "/massage.mp4",
         times = [...new Set(str(b.times).split(/[,\s]+/))].sort();
       check(
-        title &&
-          body &&
-          times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) &&
-          (!b.minutes ||
-            (Number.isInteger(+b.minutes) &&
-              +b.minutes > 0 &&
-              +b.minutes <= 180)) &&
-          (file ||
-            video === "/massage.mp4" ||
-            (/^https?:\/\//i.test(video) && URL.canParse(video))),
+        title && body,
+        "Атауы мен сипаттамасын толтырыңыз."
+      );
+      check(
+        times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)),
+        "Уақыт пішімі қате (мысалы, 09:00)."
+      );
+      check(
+        !b.minutes ||
+          (Number.isInteger(+b.minutes) &&
+            +b.minutes > 0 &&
+            +b.minutes <= 180),
+        "Ұзақтығы 1 мен 180 минут аралығында болуы керек."
+      );
+      check(
+        file ||
+          video === "/massage.mp4" ||
+          (/^https?:\/\//i.test(video) && URL.canParse(video)),
+        "Бейне сілтемесі қате."
       );
       f.lessons.unshift({
         ...lesson(title, body, times, "palm"),
@@ -282,10 +292,12 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
         save();
       }).catch(err => {
         console.error("Summarize error", err);
+        f.messages.push({ id: Date.now(), body: "❌ AI Summary қатесі: " + err.message, from: req.user.role === "doctor" ? "doctor_ai" : "ai", at: stamp() });
+        save();
       });
       return view(req, res);
     } else if (a === "action") {
-      check(isDoctor);
+      check(isDoctor, "Бұл әрекетке тек остеопаттың рұқсаты бар.");
       const action = str(b.action);
       let params = b.params || {};
       if (typeof params === "string") {
@@ -295,7 +307,7 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
       save();
       return view(req, res);
     } else if (a === "message") {
-      check(body);
+      check(body, "Хабарлама мәтінін енгізіңіз.");
       f.messages.push({ id: Date.now(), body, from: req.user.role, at, toAI: b.toAI });
       if (body.toLowerCase().startsWith("ai:") || b.toAI === "true") {
         const query = body.toLowerCase().startsWith("ai:") ? body.slice(3).trim() : body;
@@ -328,21 +340,22 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
         });
       }
     } else if (a === "voice") {
-      check(file);
+      check(file, "Дауыстық файлды жүктеңіз.");
       f.voice = file;
     } else if (a === "seen") {
       for (const r of f.reports) r.seen = true;
     } else if (a === "note") {
       const r = f.reports.find((x) => x.id === b.report);
-      check(r && body);
+      check(r, "Есеп табылмады.");
+      check(body, "Ескертпе мәтінін енгізіңіз.");
       r.note = body;
       r.seen = true;
     } else {
-      check(l);
+      check(l, "Сабақ табылмады.");
       const now = Date.now();
       if (a === "ping") l.due = now;
       else if (a === "later") {
-        check(l.due && l.due <= now);
+        check(l.due && l.due <= now, "Сабақты кейінге қалдыру мүмкін емес.");
         l.due = now + 600000;
       } else if (a === "open") l.opened = at;
       else if (a === "done" || a === "report") {
@@ -355,8 +368,9 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
             "Үзіліс сұрады",
             "Жайсыз болды, тоқтаттық",
           ].includes(comfort),
+          "Ыңғайлылық деңгейі қате."
         );
-        check(done || body || file || comfort);
+        check(done || body || file || comfort, "Есеп беру үшін мәлімет енгізіңіз.");
         if (done) {
           l.due = null;
           l.cursor = now;
@@ -372,7 +386,7 @@ app.post("/api/:family/:action", upload.single("file"), (req, res, next) => {
           at,
           seen: false,
         });
-      } else check(false);
+      } else check(false, "Белгісіз әрекет.");
     }
     save();
     view(req, res);

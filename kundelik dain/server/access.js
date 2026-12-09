@@ -283,12 +283,12 @@ export function access({
             const child = str(b.child),
               age = Number(b.age);
             need(
-              child &&
-                child.length <= 60 &&
-                str(b.age) &&
-                Number.isInteger(age) &&
-                age >= 0 &&
-                age <= 18,
+              child && child.length <= 60,
+              "Баланың атын енгізіңіз (60 таңбадан аспауы керек)."
+            );
+            need(
+              str(b.age) && Number.isInteger(age) && age >= 0 && age <= 18,
+              "Баланың жасы 0 мен 18 аралығында болуы керек."
             );
             f = {
               id: randomUUID(),
@@ -356,9 +356,9 @@ export function material(f, a, b, file, mime) {
     list.push({ id: randomUUID(), title, url, body, file, mime });
   } else {
     const i = list.findIndex((x) => x.id === b.item);
-    need(i >= 0);
+    need(i >= 0, "Материал табылмады.");
     if (a === "rename") {
-      need(title && title.length <= 100);
+      need(title && title.length <= 100, "Атауын енгізіңіз (100 таңбадан аспауы керек).");
       list[i].title = title;
     } else return list.splice(i, 1)[0].file;
   }
