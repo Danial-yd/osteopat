@@ -67,10 +67,14 @@ function fields(u) {
   );
 }
 function portrait(u) {
+  if (!u) return null;
+  const first = u.first || "";
+  const last = u.last || "";
+  const initials = (first[0] || "") + (last[0] || "");
   return u.avatar ? (
     <img className="portrait" alt="" src={u.avatar} />
   ) : (
-    <span className="portrait">{(u.first[0] + u.last[0]).toUpperCase()}</span>
+    <span className="portrait">{initials.toUpperCase() || "?"}</span>
   );
 }
 function About() {

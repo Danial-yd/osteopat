@@ -11,7 +11,6 @@ const here = path.dirname(fileURLToPath(import.meta.url)),
   db = path.join(root, "data.json"),
   dist = path.resolve(here, "..", "client", "dist");
 fs.mkdirSync(dir, { recursive: true });
-console.log("Static path:", dist);
 const stamp = () => new Date().toISOString();
 function parseAIAction(text) {
   const match = text.match(/ACTION:\s*([A-Z_]+)\s*\(([\s\S]*?)\)/);
@@ -409,6 +408,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   setInterval(schedule, 2000).unref();
   const server = app.listen(Number(process.env.PORT || 3000), "0.0.0.0", () => {
     const address = server.address();
-    console.log("Күнделік іске қосылды", address ? address.port : 3000);
+    console.log("Күнделік іске қосылды " + (address ? address.port : 3000));
   });
 }

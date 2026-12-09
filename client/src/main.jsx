@@ -40,7 +40,7 @@ const time = (t) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-const active = (f, now) => f.lessons.filter((l) => l.due && l.due <= now);
+const active = (f, now) => (f?.lessons || []).filter((l) => l.due && l.due <= now);
 
 const parseInline = (text) => {
   if (!text) return "";
@@ -221,8 +221,8 @@ const AIWidget = ({ aiOpen, setAiOpen, f, s, aiLoading, send }) => {
               <div key={idx} className={"bubble " + (m.from === "ai" || m.from === "doctor_ai" ? "ai-bubble" : "mine")}>
                 <div className="bubble-content">
                   <small>{m.from === "ai" || m.from === "doctor_ai" ? "✨ AI Көмекші" : s.user.first} · {time(m.at)}</small>
-                  <Markdown text={m.body.startsWith("ai: ") ? m.body.slice(4) : m.body} />
-                  {isDoc && (m.from === "ai" || m.from === "doctor_ai") && m.body.includes("ACTION:") && (
+                  <Markdown text={(m.body || "").startsWith("ai: ") ? m.body.slice(4) : m.body} />
+                  {isDoc && (m.from === "ai" || m.from === "doctor_ai") && (m.body || "").includes("ACTION:") && (
                     <ActionConfirmation body={m.body} onConfirm={(action, params) => {
                       send("action", { action, params }, "Сәтті орындалды!");
                     }} />
@@ -320,7 +320,7 @@ function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => H(""), 3400);
   }
-  async function request(url = "/api", body) {
+  async function request(url = "/api/account/view", body) {
     const n = ++seq.current;
     try {
       const r = await fetch(url, body ? { method: "POST", body } : {}),
@@ -654,13 +654,13 @@ function App() {
                   <small>
                     Бүгін орындалды{" "}
                     <b>
-                      {count}/{f.lessons.length}
+                      {count}/{(f.lessons || []).length}
                     </b>
                   </small>
                   <progress
                     value={count}
                     aria-label="Бүгінгі нәтиже"
-                    max={f.lessons.length || 1}
+                    max={(f.lessons || []).length || 1}
                   />
                 </div>
               </div>
@@ -842,7 +842,7 @@ function App() {
                   {!f.reports.length && "Әзірге есеп жоқ."}
                   {f.reports.map((r) => (
                     <article className="inside" key={r.id}>
-                      <h3>{f.lessons.find((l) => l.id === r.lesson).title}</h3>
+                      <h3>{f.lessons.find((l) => l.id === r.lesson)?.title || "Жойылған жаттығу"}</h3>
                       <small>
                         {time(r.at)} ·{" "}
                         {r.done ? "Орындалды" : "Ата-ананың есебі"}
