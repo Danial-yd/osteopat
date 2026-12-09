@@ -15,7 +15,7 @@ function getApiKey() {
     process.env.OPENROUTER_API_KEY,
     process.env.HF_API_TOKEN,
     process.env.PAI_KEY,
-    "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"
+    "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"
   ];
 
   for (const key of keys) {
