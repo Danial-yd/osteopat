@@ -169,6 +169,27 @@ const AIWidget = ({ aiOpen, setAiOpen, f, s, aiLoading, send }) => {
 
   if (!aiOpen) return null;
 
+  if (!f)
+    return (
+      <div className="ai-widget">
+        <div className="ai-header">
+          <h3>
+            <Bot className="gold-glow" /> AI Агент Көмекші
+          </h3>
+          <button onClick={() => setAiOpen(false)}>
+            <X />
+          </button>
+        </div>
+        <div className="ai-content" ref={aiChatRef}>
+          <p className="ai-intro">
+            {isDoc
+              ? "AI көмекшіні пайдалану үшін алдымен бала (отбасы) қосыңыз: «Отбасын қосу» батырмасын басып, баланың атын және жасын енгізіңіз."
+              : "AI көмекшіні пайдалану үшін алдымен баланы байланыстырыңыз: остеопаттан шақыру кодын алып, «Баланы байланыстыру» батырмасын басыңыз."}
+          </p>
+        </div>
+      </div>
+    );
+
   const actions = isDoc
     ? [
         { t: "Жаттығу ұсыну", q: "Осы балаға жарамды 3 жаттығу ұсыншы." },
