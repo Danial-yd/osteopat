@@ -10,7 +10,30 @@ const KB_PATH = path.join(__dirname, 'exercises_kb.md');
 // Alternatively, I can use a simple prompt-based approach if there was an existing LLM service.
 // Let's use Hugging Face for now, it has a free tier.
 
-const API_KEY = process.env.OPENROUTER_API_KEY || process.env.HF_API_TOKEN || process.env.PAI_KEY || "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";
+function getApiKey() {
+  const keys = [
+    process.env.OPENROUTER_API_KEY,
+    process.env.HF_API_TOKEN,
+    process.env.PAI_KEY,
+    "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"
+  ];
+
+  for (const key of keys) {
+    if (key && typeof key === 'string') {
+      const trimmed = key.trim();
+      if (trimmed && 
+          trimmed !== "your_key_here" && 
+          trimmed !== "undefined" && 
+          trimmed !== "null" &&
+          (trimmed.startsWith("sk-or-") || trimmed.startsWith("hf_") || trimmed.length > 30)) {
+        return trimmed;
+      }
+    }
+  }
+  return "";
+}
+
+const API_KEY = getApiKey();
 
 /**
  * AI Assistant logic using OpenRouter and Kimi 3.1 Pro.
@@ -104,6 +127,10 @@ ${JSON.stringify(data)}
 
 async function callLLM(messages, useReasoning = false) {
   try {
+    if (!API_KEY) {
+      throw new Error("No API key configured (OPENROUTER_API_KEY, HF_API_TOKEN, or PAI_KEY missing and no fallback available)");
+    }
+    
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
