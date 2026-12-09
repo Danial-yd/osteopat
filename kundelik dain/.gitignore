@@ -1,0 +1,11 @@
+node_modules/
+dist/
+client/dist/
+.DS_Store
+*.log
+server/data.json*
+server/uploads/
+server/transfer.key
+test_save.cjs
+.idea/
+.env
